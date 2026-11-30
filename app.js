@@ -16,7 +16,7 @@ const CONFIG = {
     atualizarClimaMin: 15,
 
     // Aniversariantes
-    aniversariantesUrl: './aniversariantes_novembro_adp_ordenado.csv',
+    aniversariantesUrl: './aniversariantes_dezembro_adp_ordenado.csv',
     atualizarAnivMin: 30
 };
 
