@@ -69,6 +69,8 @@ let timer = null;
 let geracao = 0;
 let wakeLock = null;
 let iniciada = false;
+let climaAtual = null;
+let modoExibicaoConfigurado = 'lateral';
 
 document.documentElement.style.setProperty(
     '--transicao',
@@ -102,8 +104,20 @@ function estaNoPeriodo(media, agora) {
 }
 
 function itemValido(m) {
-    return m &&
-        (m.tipo === 'image' || m.tipo === 'video') &&
+    if (!m) return false;
+
+    if (m.tipo === 'widget') {
+        if (m.widget === 'mensagem') {
+            return typeof m.mensagem === 'string' && m.mensagem.trim().length > 0;
+        }
+
+        return [
+            'relogio', 'contagem-regressiva', 'clima', 'aniversariantes',
+            'proximos-aniversariantes'
+        ].includes(m.widget);
+    }
+
+    return (m.tipo === 'image' || m.tipo === 'video') &&
         typeof m.url === 'string';
 }
 
@@ -128,7 +142,244 @@ function proximoIndice(atual, validos) {
     return seguinte !== undefined ? seguinte : validos[0];
 }
 
+function criarWidget(media) {
+    const el = document.createElement('section');
+    el.className = 'media-item widget-item widget-' + media.widget;
+
+    const conteudo = document.createElement('div');
+    conteudo.className = 'widget-conteudo';
+
+    const rotulo = document.createElement('div');
+    rotulo.className = 'widget-rotulo';
+
+    const titulo = document.createElement('h2');
+    titulo.className = 'widget-titulo';
+
+    const principal = document.createElement('div');
+    principal.className = 'widget-principal';
+
+    conteudo.append(rotulo, titulo, principal);
+    el.appendChild(conteudo);
+
+    if (media.widget === 'relogio') {
+        rotulo.textContent = 'TV Corporativa';
+        titulo.textContent = 'Horário e data';
+        principal.className = 'widget-principal widget-relogio-dados';
+        principal.innerHTML = '<div class="widget-hora"></div><div class="widget-data"></div>';
+    } else if (media.widget === 'contagem-regressiva') {
+        rotulo.remove();
+        titulo.classList.add('widget-contagem-titulo');
+        titulo.textContent = media.tituloContagem || '';
+        titulo.hidden = !media.tituloContagem;
+        principal.classList.add('widget-contagem-regressiva');
+
+        const alvo = converterDataBR(media.dataAlvo);
+        const legenda = document.createElement('div');
+        legenda.className = 'widget-data';
+
+        const unidades = [
+            ['dias', 'Dias'],
+            ['horas', 'Horas'],
+            ['minutos', 'Minutos'],
+            ['segundos', 'Segundos']
+        ];
+        const valores = {};
+
+        unidades.forEach(([chave, rotuloUnidade]) => {
+            const unidade = document.createElement('div');
+            unidade.className = 'widget-contagem-unidade';
+
+            const valor = document.createElement('span');
+            valor.className = 'widget-contagem-valor';
+            valor.textContent = '--';
+
+            const nome = document.createElement('span');
+            nome.className = 'widget-contagem-rotulo';
+            nome.textContent = rotuloUnidade;
+
+            unidade.append(valor, nome);
+            principal.appendChild(unidade);
+            valores[chave] = valor;
+        });
+
+        if (!alvo) {
+            legenda.textContent = 'Configure a data final no painel';
+        } else {
+            legenda.textContent = alvo.toLocaleString('pt-BR', {
+                dateStyle: 'long',
+                timeStyle: 'short'
+            });
+
+            const atualizar = () => {
+                const restantes = Math.max(
+                    0,
+                    Math.floor((alvo.getTime() - Date.now()) / 1000)
+                );
+                const dias = Math.floor(restantes / 86400);
+                const horas = Math.floor((restantes % 86400) / 3600);
+                const minutos = Math.floor((restantes % 3600) / 60);
+                const segundos = restantes % 60;
+
+                valores.dias.textContent = String(dias);
+                valores.horas.textContent = pad(horas);
+                valores.minutos.textContent = pad(minutos);
+                valores.segundos.textContent = pad(segundos);
+            };
+
+            el.widgetTimer = setInterval(atualizar, 1000);
+            atualizar();
+        }
+
+        conteudo.appendChild(legenda);
+    } else if (media.widget === 'clima') {
+        rotulo.textContent = CONFIG.cidade;
+        titulo.textContent = 'Clima agora';
+        principal.classList.add('widget-clima-dados');
+        principal.innerHTML = '<div class="widget-temperatura">--°</div><div class="widget-clima-extra">Carregando clima</div>';
+    } else if (media.widget === 'aniversariantes') {
+        rotulo.textContent = 'TV Corporativa';
+        titulo.textContent = 'Aniversariantes de hoje';
+        principal.classList.add('widget-aniversariantes-dados');
+        principal.innerHTML = '<div class="widget-lista-aniversariantes"></div>';
+    } else if (media.widget === 'proximos-aniversariantes') {
+        rotulo.remove();
+        titulo.textContent = 'Próximos aniversariantes';
+        principal.classList.add('widget-aniversariantes-dados');
+        principal.innerHTML = '<div class="widget-lista-proximos-aniversariantes"></div>';
+    } else if (media.widget === 'mensagem') {
+        rotulo.remove();
+        titulo.textContent = media.tituloWidget || '';
+        titulo.hidden = !media.tituloWidget;
+        principal.classList.add('widget-mensagem');
+        principal.textContent = media.mensagem || '';
+    }
+
+    atualizarWidget(el);
+    return el;
+}
+
+function atualizarWidget(el) {
+    if (el.classList.contains('widget-relogio')) {
+        const agora = new Date();
+        const hora = el.querySelector('.widget-hora');
+        const data = el.querySelector('.widget-data');
+
+        hora.textContent = pad(agora.getHours()) + ':' + pad(agora.getMinutes());
+        data.textContent = DIAS[agora.getDay()].charAt(0).toUpperCase() +
+            DIAS[agora.getDay()].slice(1) + ', ' + agora.getDate() +
+            ' de ' + MESES[agora.getMonth()];
+    }
+
+    if (el.classList.contains('widget-clima')) {
+        const temperatura = el.querySelector('.widget-temperatura');
+        const extra = el.querySelector('.widget-clima-extra');
+
+        if (climaAtual) {
+            temperatura.textContent = climaAtual.temperatura + '°';
+            extra.textContent = 'Máx ' + climaAtual.maxima + '° · Mín ' +
+                climaAtual.minima + '° · Vento ' + climaAtual.vento + ' km/h';
+        }
+    }
+
+    if (el.classList.contains('widget-aniversariantes')) {
+        const lista = el.querySelector('.widget-lista-aniversariantes');
+        const hoje = new Date();
+        const doDia = aniversariantes
+            .filter(a => a.mes === hoje.getMonth() + 1 && a.dia === hoje.getDate())
+            .sort((a, b) => a.nome.localeCompare(b.nome));
+
+        lista.replaceChildren();
+
+        if (!doDia.length) {
+            const vazio = document.createElement('p');
+            vazio.className = 'widget-sem-aniversariantes';
+            vazio.textContent = 'Nenhum aniversariante hoje';
+            lista.appendChild(vazio);
+        } else {
+            doDia.forEach(aniversariante => {
+                const item = document.createElement('div');
+                item.className = 'widget-aniversariante';
+
+                const nome = document.createElement('strong');
+                nome.textContent = aniversariante.nome;
+                item.appendChild(nome);
+
+                if (aniversariante.setor) {
+                    const setor = document.createElement('span');
+                    setor.textContent = aniversariante.setor;
+                    item.appendChild(setor);
+                }
+
+                lista.appendChild(item);
+            });
+        }
+    }
+
+    if (el.classList.contains('widget-proximos-aniversariantes')) {
+        const lista = el.querySelector('.widget-lista-proximos-aniversariantes');
+        const hoje = new Date();
+        const inicioHoje = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+        const proximos = aniversariantes
+            .map(aniversariante => {
+                const data = new Date(
+                    hoje.getFullYear(),
+                    aniversariante.mes - 1,
+                    aniversariante.dia
+                );
+
+                if (data < inicioHoje) data.setFullYear(data.getFullYear() + 1);
+
+                return {
+                    ...aniversariante,
+                    data,
+                    dias: Math.round((data - inicioHoje) / 86400000)
+                };
+            })
+            .sort((a, b) => a.dias - b.dias || a.nome.localeCompare(b.nome))
+            .slice(0, 5);
+
+        lista.replaceChildren();
+
+        if (!proximos.length) {
+            const vazio = document.createElement('p');
+            vazio.className = 'widget-sem-aniversariantes';
+            vazio.textContent = 'Nenhum aniversariante cadastrado';
+            lista.appendChild(vazio);
+            return;
+        }
+
+        proximos.forEach(aniversariante => {
+            const item = document.createElement('div');
+            item.className = 'widget-aniversariante widget-proximo-aniversariante';
+
+            const data = document.createElement('span');
+            data.className = 'widget-aniversariante-data';
+            data.textContent = aniversariante.dias === 0
+                ? 'Hoje'
+                : aniversariante.dias === 1
+                    ? 'Amanhã'
+                    : 'Em ' + aniversariante.dias + ' dias';
+
+            const nome = document.createElement('strong');
+            nome.textContent = aniversariante.nome;
+            item.append(data, nome);
+
+            if (aniversariante.setor) {
+                const setor = document.createElement('span');
+                setor.textContent = aniversariante.setor;
+                item.appendChild(setor);
+            }
+
+            lista.appendChild(item);
+        });
+    }
+}
+
 function carregarMedia(media) {
+    if (media.tipo === 'widget') {
+        return Promise.resolve(criarWidget(media));
+    }
+
     return new Promise((resolve, reject) => {
         const el = document.createElement(
             media.tipo === 'video' ? 'video' : 'img'
@@ -172,6 +423,8 @@ function carregarMedia(media) {
 function descartar(el) {
     if (!el) return;
 
+    if (el.widgetTimer) clearInterval(el.widgetTimer);
+
     if (el.tagName === 'VIDEO') {
         el.pause();
         el.removeAttribute('src');
@@ -204,6 +457,8 @@ function exibir(el) {
 
     container.appendChild(el);
     void el.offsetWidth;
+
+    if (el.classList.contains('widget-item')) atualizarWidget(el);
 
     if (el.tagName === 'VIDEO') {
         el.play().catch(err => {
@@ -322,14 +577,20 @@ function pular() {
     if (iniciada) tocarProximo();
 }
 
-function alternarTelaCheia() {
-    const expandido = $('tv-display').classList.toggle('modo-expandido');
+function aplicarModoExibicao(modo) {
+    const expandido = modo === 'tela-cheia';
+    $('tv-display').classList.toggle('modo-expandido', expandido);
     const botao = $('btn-tela-cheia');
     const acao = expandido ? 'Restaurar barra lateral' : 'Expandir mídia';
 
     botao.setAttribute('aria-pressed', String(expandido));
     botao.setAttribute('aria-label', acao);
     botao.title = acao;
+}
+
+function alternarTelaCheia() {
+    const expandido = !$('tv-display').classList.contains('modo-expandido');
+    aplicarModoExibicao(expandido ? 'tela-cheia' : 'lateral');
 }
 
 async function atualizarPlaylist() {
@@ -350,8 +611,23 @@ async function atualizarPlaylist() {
             throw new Error('A playlist precisa ser uma lista (array)');
         }
 
-        if (JSON.stringify(nova) !== JSON.stringify(playlist)) {
-            playlist = nova;
+        const configuracao = nova.find(item =>
+            item && item.tipo === 'configuracao'
+        );
+        const novoModo = configuracao && configuracao.modoExibicao === 'tela-cheia'
+            ? 'tela-cheia'
+            : 'lateral';
+        const novaPlaylist = nova.filter(item =>
+            item && item.tipo !== 'configuracao'
+        );
+
+        if (novoModo !== modoExibicaoConfigurado) {
+            modoExibicaoConfigurado = novoModo;
+            aplicarModoExibicao(novoModo);
+        }
+
+        if (JSON.stringify(novaPlaylist) !== JSON.stringify(playlist)) {
+            playlist = novaPlaylist;
             indexAtual = -1;
 
             if (iniciada) tocarProximo();
@@ -394,6 +670,8 @@ function atualizarRelogio() {
         dia.slice(1) + ', ' +
         d.getDate() + ' de ' +
         MESES[d.getMonth()];
+
+    container.querySelectorAll('.widget-relogio').forEach(atualizarWidget);
 }
 
 // =========================================================
@@ -419,19 +697,28 @@ async function atualizarClima() {
 
         const j = await resp.json();
 
+        climaAtual = {
+            temperatura: Math.round(j.current.temperature_2m),
+            maxima: Math.round(j.daily.temperature_2m_max[0]),
+            minima: Math.round(j.daily.temperature_2m_min[0]),
+            vento: Math.round(j.current.wind_speed_10m)
+        };
+
         // Temperatura atual
         $('clima-temp').textContent =
-            Math.round(j.current.temperature_2m) + '°';
+            climaAtual.temperatura + '°';
 
         // Máxima, mínima e velocidade do vento
         $('clima-extra').innerHTML =
             'Máx ' +
-            Math.round(j.daily.temperature_2m_max[0]) +
+            climaAtual.maxima +
             '° · Mín ' +
-            Math.round(j.daily.temperature_2m_min[0]) +
+            climaAtual.minima +
             '°<br>Vento ' +
-            Math.round(j.current.wind_speed_10m) +
+            climaAtual.vento +
             ' km/h';
+
+        container.querySelectorAll('.widget-clima').forEach(atualizarWidget);
 
     } catch (err) {
         console.warn(
@@ -559,6 +846,9 @@ function renderAniversariantes() {
         p.textContent = 'Nenhum aniversariante cadastrado.';
 
         lista.appendChild(p);
+        container.querySelectorAll(
+            '.widget-aniversariantes, .widget-proximos-aniversariantes'
+        ).forEach(atualizarWidget);
         return;
     }
 
@@ -606,6 +896,10 @@ function renderAniversariantes() {
 
         lista.appendChild(item);
     });
+
+    container.querySelectorAll(
+        '.widget-aniversariantes, .widget-proximos-aniversariantes'
+    ).forEach(atualizarWidget);
 }
 
 async function carregarAniversariantes() {

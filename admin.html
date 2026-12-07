@@ -5,40 +5,227 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin · TV Corporativa</title>
 <style>
-    :root { --bg:#070d16; --card:#0f1923; --borda:#1b2a38; --texto:#f2f6fa; --suave:#8fa3b5; --acento:#14d9c4; --erro:#ff6b6b; }
+    :root {
+        color-scheme: dark;
+        --bg: #0c1518;
+        --surface: #142125;
+        --surface-soft: #192a2d;
+        --border: #2a3d40;
+        --text: #eaf2ef;
+        --muted: #9aada8;
+        --accent: #48c8aa;
+        --accent-dark: #269b83;
+        --accent-soft: #1b3c36;
+        --danger: #ff9188;
+        --glow: rgba(57, 151, 124, .13);
+        --topbar: rgba(12, 21, 24, .94);
+        --input: #101c1f;
+        --surface-hover: #1c2d30;
+        --border-hover: #52716a;
+        --shadow: 0 12px 32px rgba(0, 0, 0, .22);
+    }
+    body[data-theme="natal"] {
+        color-scheme: dark;
+        --bg: #111814;
+        --surface: #1b2620;
+        --surface-soft: #24352a;
+        --border: #394a3b;
+        --text: #f1f0e8;
+        --muted: #b0b7a9;
+        --accent: #d65b50;
+        --accent-dark: #ad3f39;
+        --accent-soft: #432b29;
+        --danger: #ff9384;
+        --glow: rgba(151, 54, 45, .2);
+        --topbar: rgba(17, 24, 20, .95);
+        --input: #151f19;
+        --surface-hover: #28372d;
+        --border-hover: #73524a;
+        --shadow: 0 12px 32px rgba(0, 0, 0, .28);
+    }
     * { box-sizing: border-box; }
-    body { margin:0; background:var(--bg); color:var(--texto); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-    header { position:sticky; top:0; z-index:10; display:flex; gap:.6rem; align-items:center; flex-wrap:wrap;
-             padding:.8rem 1rem; background:rgba(7,13,22,.95); border-bottom:1px solid var(--borda); }
-    header h1 { font-size:1.05rem; margin:0 auto 0 0; }
-    #status { font-size:.85rem; color:var(--suave); }
-    #status.erro { color:var(--erro); } #status.ok { color:var(--acento); }
-    main { max-width:860px; margin:0 auto; padding:1rem; }
-    button { font:inherit; color:var(--texto); background:#17232f; border:1px solid var(--borda); border-radius:8px; padding:.45rem .8rem; cursor:pointer; }
-    button:hover { border-color:var(--acento); }
-    button.primario { background:var(--acento); color:#04211e; border-color:var(--acento); font-weight:700; }
-    button.primario:disabled { opacity:.4; cursor:default; }
+    body {
+        min-height: 100vh;
+        margin: 0;
+        color: var(--text);
+        background:
+            radial-gradient(ellipse at 85% 0%, var(--glow), transparent 35rem),
+            var(--bg);
+        font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { color: inherit; cursor: pointer; }
 
-    .item { display:grid; grid-template-columns:auto 96px 1fr auto; gap:.8rem; align-items:start;
-            background:var(--card); border:1px solid var(--borda); border-radius:12px; padding:.8rem; margin-bottom:.7rem; }
-    .item.arrastando { opacity:.4; }
-    .item.alvo { border-color:var(--acento); }
-    .alca { cursor:grab; color:var(--suave); font-size:1.3rem; user-select:none; padding:.2rem; }
-    .thumb { width:96px; height:60px; border-radius:6px; background:#0a121b; display:flex; align-items:center; justify-content:center;
-             color:var(--suave); font-size:.75rem; overflow:hidden; }
+    .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        min-height: 76px;
+        align-items: center;
+        gap: 1.5rem;
+        padding: .8rem max(1.25rem, calc((100vw - 1200px) / 2));
+        border-bottom: 1px solid var(--border);
+        background: var(--topbar);
+        backdrop-filter: blur(16px);
+    }
+    .brand-mark {
+        display: grid;
+        width: 42px;
+        height: 42px;
+        flex: none;
+        place-items: center;
+        border-radius: 12px;
+        color: #fff;
+        background: var(--accent);
+        font-size: 1.2rem;
+        font-weight: 800;
+    }
+    body[data-theme="natal"] .brand-mark { background:#b13e39; box-shadow:inset 0 -4px #36734a; }
+    .brand-copy { min-width: 0; margin-right: auto; }
+    .eyebrow {
+        display: block;
+        margin-bottom: .12rem;
+        color: var(--accent);
+        font-size: .68rem;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+    .topbar h1 { margin: 0; font-size: 1.08rem; line-height: 1.2; }
+    .top-actions { display: flex; align-items: center; gap: .55rem; }
+    .theme-picker {
+        display:flex;
+        flex-direction:row;
+        align-items:center;
+        gap:.5rem;
+        min-height:44px;
+        padding:.2rem .5rem .2rem .65rem;
+        border:1px solid var(--border);
+        border-radius:9px;
+        color:var(--muted);
+        background:var(--surface);
+        font-size:.8rem;
+        font-weight:700;
+        text-transform:none;
+        white-space:nowrap;
+    }
+    .theme-picker:focus-within { border-color:var(--accent); outline:3px solid var(--accent-soft); }
+    .theme-picker > span { display:grid; width:30px; height:30px; flex:none; place-items:center; border-radius:7px; color:var(--accent); background:var(--accent-soft); font-size:1.15rem; line-height:1; }
+    .theme-picker select { width:auto; min-width:105px; min-height:40px; padding:.4rem 1.7rem .4rem .45rem; border:0; color:var(--text); background:transparent; font-size:.85rem; text-transform:none; }
+    .theme-picker select:focus { outline:none; box-shadow:none; }
+    #status {
+        max-width: 230px;
+        margin-right: .4rem;
+        color: var(--muted);
+        font-size: .78rem;
+    }
+    #status.erro { color: var(--danger); }
+    #status.ok { color: var(--accent); }
+
+    main { width: min(1120px, calc(100% - 2.5rem)); margin: 0 auto; padding: 2rem 0 4rem; }
+    .intro { display:flex; align-items:flex-end; justify-content:space-between; gap:1rem; margin-bottom:1.5rem; }
+    .intro h2 { margin:0; font-size:1.8rem; line-height:1.15; }
+    .intro p { margin:.45rem 0 0; color:var(--muted); font-size:.95rem; }
+    .total-pill { flex:none; padding:.45rem .7rem; border:1px solid var(--border); border-radius:999px; color:var(--muted); background:var(--surface); font-size:.8rem; font-weight:700; }
+    .layout-setting { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:1.75rem; padding:1rem 1.1rem; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
+    .layout-setting strong { display:block; font-size:.9rem; }
+    .layout-setting p { margin:.25rem 0 0; color:var(--muted); font-size:.78rem; }
+    .layout-setting select { width:auto; min-width:155px; }
+
+    .section-heading { display:flex; align-items:baseline; justify-content:space-between; gap:1rem; margin-bottom:.75rem; }
+    .section-heading h3 { margin:0; font-size:1rem; }
+    .section-heading p { margin:0; color:var(--muted); font-size:.82rem; }
+    .quick-add { margin-bottom:2rem; }
+    .shortcut-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:.65rem; }
+    .shortcut {
+        display:flex;
+        min-width:0;
+        min-height:76px;
+        align-items:center;
+        gap:.75rem;
+        padding:.75rem;
+        border:1px solid var(--border);
+        border-radius:10px;
+        background:var(--surface);
+        text-align:left;
+        transition:border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+    }
+    .shortcut:hover, .shortcut:focus-visible { border-color:var(--border-hover); background:var(--surface-hover); box-shadow:var(--shadow); transform:translateY(-1px); outline:none; }
+    .shortcut-icon { display:grid; width:38px; height:38px; flex:none; place-items:center; border-radius:10px; color:var(--accent-dark); background:var(--accent-soft); font-size:1.1rem; font-weight:800; }
+    body[data-theme="natal"] .shortcut:nth-child(3n + 1) .shortcut-icon { color:#83c990; background:#243c2b; }
+    body[data-theme="natal"] .shortcut:nth-child(3n + 2) .shortcut-icon { color:#f08d7e; background:#432b29; }
+    .shortcut-text { display:grid; min-width:0; gap:.18rem; }
+    .shortcut-text strong { overflow:hidden; font-size:.83rem; text-overflow:ellipsis; white-space:nowrap; }
+    .shortcut-text small { color:var(--muted); font-size:.72rem; }
+
+    .playlist-heading { padding-top:1.25rem; border-top:1px solid var(--border); }
+    .playlist-heading h3 { font-size:1.1rem; }
+    #btn-add, .secondary, .primario {
+        min-height:38px;
+        padding:.5rem .85rem;
+        border:1px solid var(--border);
+        border-radius:8px;
+        background:var(--surface);
+        font-size:.82rem;
+        font-weight:700;
+        transition:background .15s ease, border-color .15s ease;
+    }
+    #btn-add:hover, .secondary:hover { border-color:var(--border-hover); background:var(--surface-hover); }
+    .primario { border-color:var(--accent); color:#fff; background:var(--accent); }
+    .primario:hover:not(:disabled) { border-color:var(--accent-dark); background:var(--accent-dark); }
+    .primario:disabled { opacity:.45; cursor:default; }
+    .top-actions .secondary { min-height:36px; }
+
+    .item { display:grid; grid-template-columns:24px 96px minmax(0, 1fr) 40px; gap:1rem; align-items:start; margin-bottom:.75rem; padding:1rem; border:1px solid var(--border); border-radius:10px; background:var(--surface); box-shadow:0 2px 6px rgba(0,0,0,.12); }
+    .item.arrastando { opacity:.45; }
+    .item.alvo { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+    .alca { padding:.3rem 0; color:var(--muted); cursor:grab; font-size:1.2rem; user-select:none; }
+    .thumb { display:flex; width:96px; height:64px; align-items:center; justify-content:center; overflow:hidden; border:1px solid var(--border); border-radius:7px; color:var(--muted); background:var(--surface-soft); font-size:.72rem; text-align:center; }
     .thumb img { width:100%; height:100%; object-fit:cover; }
-    .campos { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.5rem; }
+    .campos { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:.7rem; min-width:0; }
     .campos .larga { grid-column:1/-1; }
-    label { display:flex; flex-direction:column; gap:.2rem; font-size:.72rem; color:var(--suave); text-transform:uppercase; letter-spacing:.05em; }
-    input, select { font:inherit; font-size:.9rem; color:var(--texto); background:#0a121b; border:1px solid var(--borda); border-radius:6px; padding:.4rem .5rem; width:100%; }
-    input:focus, select:focus { outline:none; border-color:var(--acento); }
-    .acoes { display:flex; flex-direction:column; gap:.3rem; }
-    .acoes button { padding:.3rem .6rem; }
-    .vazio { text-align:center; color:var(--suave); padding:2rem; }
-    .num { color:var(--acento); font-weight:700; font-size:.8rem; }
+    label { display:flex; min-width:0; flex-direction:column; gap:.35rem; color:var(--muted); font-size:.7rem; font-weight:700; text-transform:uppercase; }
+    input, select, textarea { width:100%; min-height:38px; padding:.5rem .6rem; border:1px solid var(--border); border-radius:7px; color:var(--text); background:var(--input); font-size:.87rem; text-transform:none; }
+    textarea { min-height:8rem; resize:vertical; }
+    input:focus, select:focus, textarea:focus { outline:3px solid var(--accent-soft); border-color:var(--accent); }
+    .acoes { display:flex; flex-direction:column; gap:.35rem; }
+    .acoes button { width:38px; height:34px; padding:.25rem; border:1px solid var(--border); border-radius:7px; background:var(--surface-soft); color:var(--muted); font-size:.9rem; }
+    .acoes button:hover { border-color:var(--border-hover); color:var(--accent); }
+    .vazio { padding:2.5rem 1rem; border:1px dashed var(--border); border-radius:10px; color:var(--muted); background:var(--surface); text-align:center; }
+    .num { grid-column:1/-1; color:var(--accent); font-size:.75rem; font-weight:800; }
 
-    #login { max-width:340px; margin:20vh auto; display:none; flex-direction:column; gap:.6rem; }
-    @media (max-width:640px) { .item { grid-template-columns:auto 1fr auto; } .thumb { display:none; } }
+    #login { display:none; width:min(390px, calc(100% - 2rem)); margin:14vh auto; flex-direction:column; gap:.75rem; padding:1.5rem; border:1px solid var(--border); border-radius:12px; background:var(--surface); box-shadow:var(--shadow); }
+    #login h1 { margin:0 0 .4rem; font-size:1.25rem; }
+    #login-msg { color:var(--danger); font-size:.85rem; }
+
+    @media (max-width:900px) {
+        .topbar { flex-wrap:wrap; gap:.7rem; padding:.7rem 1rem; }
+        .top-actions { width:100%; justify-content:flex-end; }
+        #status { margin-right:auto; }
+        .shortcut-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width:640px) {
+        main { width:calc(100% - 1.25rem); padding-top:1.25rem; }
+        .top-actions { flex-wrap:wrap; justify-content:flex-start; }
+        .top-actions .secondary { flex:1; }
+        #status { width:100%; max-width:none; }
+        .intro { align-items:flex-start; flex-direction:column; }
+        .intro h2 { font-size:1.55rem; }
+        .layout-setting { align-items:flex-start; flex-direction:column; }
+        .layout-setting select { width:100%; }
+        .shortcut-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:.5rem; }
+        .shortcut { min-height:68px; gap:.55rem; padding:.55rem; }
+        .shortcut-icon { width:32px; height:32px; }
+        .shortcut-text strong { font-size:.75rem; }
+        .shortcut-text small { font-size:.66rem; }
+        .section-heading { align-items:flex-start; flex-direction:column; }
+        .playlist-heading { align-items:center; flex-direction:row; }
+        .item { grid-template-columns:20px minmax(0, 1fr) 36px; gap:.6rem; padding:.7rem; }
+        .thumb { display:none; }
+        .campos { grid-column:2; grid-template-columns:repeat(2, minmax(0, 1fr)); }
+        .num { grid-column:1/-1; }
+        .acoes { grid-column:3; grid-row:1; }
+    }
 </style>
 </head>
 <body>
@@ -52,16 +239,99 @@
 </div>
 
 <div id="app" style="display:none">
-    <header>
-        <h1>Playlist da TV</h1>
-        <span id="status"></span>
-        <button id="btn-add">+ Adicionar item</button>
-        <button id="btn-importar" title="Carrega um playlist.json do seu computador para editar">Importar JSON</button>
+    <header class="topbar">
+        <div class="brand-mark" aria-hidden="true">TV</div>
+        <div class="brand-copy">
+            <span class="eyebrow">TV Corporativa</span>
+            <h1>Gerenciar playlist</h1>
+        </div>
+        <div class="top-actions">
+            <span id="status" role="status" aria-live="polite"></span>
+            <label class="theme-picker" for="theme-select">
+                <span aria-hidden="true">◐</span>
+                <select id="theme-select" aria-label="Tema do admin">
+                    <option value="escuro">Escuro</option>
+                    <option value="natal">Natal</option>
+                </select>
+            </label>
+            <button id="btn-importar" class="secondary" title="Carrega um playlist.json do seu computador para editar">Importar JSON</button>
         <input type="file" id="arquivo-json" accept=".json,application/json" style="display:none">
-        <button id="btn-copiar" title="Copia o JSON para a área de transferência">Copiar JSON</button>
-        <button id="btn-salvar" class="primario" disabled>Salvar</button>
+            <button id="btn-copiar" class="secondary" title="Copia o JSON para a área de transferência">Copiar JSON</button>
+            <button id="btn-salvar" class="primario" disabled>Publicar alterações</button>
+        </div>
     </header>
-    <main><div id="lista"></div></main>
+    <main>
+        <section class="intro" aria-labelledby="page-title">
+            <div>
+                <h2 id="page-title">Programação da TV</h2>
+                <p>Organize imagens, vídeos e widgets na ordem em que serão exibidos.</p>
+            </div>
+            <span id="playlist-total" class="total-pill">0 itens</span>
+        </section>
+
+        <section class="layout-setting" aria-labelledby="layout-title">
+            <div>
+                <strong id="layout-title">Exibição na TV</strong>
+                <p>Escolha entre manter os painéis laterais ou usar a tela inteira para a mídia.</p>
+            </div>
+            <select id="modo-exibicao" aria-label="Modo de exibição da TV">
+                <option value="lateral">Lateral</option>
+                <option value="tela-cheia">Tela cheia</option>
+            </select>
+        </section>
+
+        <section class="quick-add" aria-labelledby="shortcuts-title">
+            <div class="section-heading">
+                <h3 id="shortcuts-title">Adicionar com atalho</h3>
+                <p>Escolha um conteúdo para incluir na playlist</p>
+            </div>
+            <div class="shortcut-grid">
+                <button class="shortcut" type="button" data-shortcut="image">
+                    <span class="shortcut-icon" aria-hidden="true">＋</span>
+                    <span class="shortcut-text"><strong>Imagem</strong><small>Adicionar arquivo ou URL</small></span>
+                </button>
+                <button class="shortcut" type="button" data-shortcut="video">
+                    <span class="shortcut-icon" aria-hidden="true">▶</span>
+                    <span class="shortcut-text"><strong>Vídeo</strong><small>Adicionar mídia</small></span>
+                </button>
+                <button class="shortcut" type="button" data-shortcut="widget:relogio">
+                    <span class="shortcut-icon" aria-hidden="true">◷</span>
+                    <span class="shortcut-text"><strong>Relógio</strong><small>Hora e data</small></span>
+                </button>
+                <button class="shortcut" type="button" data-shortcut="widget:contagem-regressiva">
+                    <span class="shortcut-icon" aria-hidden="true">⌛</span>
+                    <span class="shortcut-text"><strong>Contagem</strong><small>Data e hora final</small></span>
+                </button>
+                <button class="shortcut" type="button" data-shortcut="widget:clima">
+                    <span class="shortcut-icon" aria-hidden="true">☼</span>
+                    <span class="shortcut-text"><strong>Clima</strong><small>Condições atuais</small></span>
+                </button>
+                <button class="shortcut" type="button" data-shortcut="widget:aniversariantes">
+                    <span class="shortcut-icon" aria-hidden="true">03</span>
+                    <span class="shortcut-text"><strong>Aniversariantes</strong><small>De hoje</small></span>
+                </button>
+                <button class="shortcut" type="button" data-shortcut="widget:proximos-aniversariantes">
+                    <span class="shortcut-icon" aria-hidden="true">↗</span>
+                    <span class="shortcut-text"><strong>Próximos</strong><small>Aniversariantes</small></span>
+                </button>
+                <button class="shortcut" type="button" data-shortcut="widget:mensagem">
+                    <span class="shortcut-icon" aria-hidden="true">☷</span>
+                    <span class="shortcut-text"><strong>Mensagem</strong><small>Comunicado em texto</small></span>
+                </button>
+            </div>
+        </section>
+
+        <section aria-labelledby="playlist-title">
+            <div class="section-heading playlist-heading">
+                <div>
+                    <h3 id="playlist-title">Itens da playlist</h3>
+                    <p>Arraste para reordenar ou use as setas de cada item.</p>
+                </div>
+                <button id="btn-add" type="button">+ Adicionar imagem</button>
+            </div>
+            <div id="lista"></div>
+        </section>
+    </main>
 </div>
 
 <script type="module">
@@ -86,6 +356,27 @@ const CONFIG = {
 // =========================================================
 const $ = id => document.getElementById(id);
 let fb = null; // guarda auth/db/funções do Firebase
+
+const CHAVE_TEMA = 'tv-admin-tema';
+let temaSalvo = 'escuro';
+
+try {
+    temaSalvo = localStorage.getItem(CHAVE_TEMA) || 'escuro';
+} catch (e) {}
+
+function aplicarTema(tema) {
+    const temaValido = tema === 'natal' ? 'natal' : 'escuro';
+
+    document.body.dataset.theme = temaValido;
+    $('theme-select').value = temaValido;
+
+    try {
+        localStorage.setItem(CHAVE_TEMA, temaValido);
+    } catch (e) {}
+}
+
+aplicarTema(temaSalvo);
+$('theme-select').addEventListener('change', e => aplicarTema(e.target.value));
 
 const dados = {
     async carregar() {
@@ -135,6 +426,7 @@ async function iniciarFirebase() {
 // =========================================================
 let itens = [];
 let sujo = false;
+let modoExibicao = 'lateral';
 
 function status(msg, tipo = '') { const s = $('status'); s.textContent = msg; s.className = tipo; }
 function marcarSujo(v = true) {
@@ -156,15 +448,29 @@ function localParaBr(v) {
 
 // Monta o JSON final, omitindo campos vazios
 function montarJSON() {
-    return itens.map(i => {
-        const o = { tipo: i.tipo, url: (i.url || '').trim() };
+    return [{ tipo: 'configuracao', modoExibicao }, ...itens.map(i => {
+        const o = { tipo: i.tipo };
+        if (i.tipo === 'widget') o.widget = i.widget || 'relogio';
+        else o.url = (i.url || '').trim();
+        if (i.tipo === 'widget' && i.widget === 'contagem-regressiva') {
+            o.dataAlvo = i.dataAlvo || '';
+            if ((i.tituloContagem || '').trim()) {
+                o.tituloContagem = i.tituloContagem.trim();
+            }
+        }
+        if (i.tipo === 'widget' && i.widget === 'mensagem') {
+            o.mensagem = (i.mensagem || '').trim();
+            if ((i.tituloWidget || '').trim()) {
+                o.tituloWidget = i.tituloWidget.trim();
+            }
+        }
         if ((i.nome || '').trim()) o.nome = i.nome.trim();
         if (i.duracao > 0) o.duracao = +i.duracao;
         if (i.ajuste === 'cover') o.ajuste = 'cover';
         if (i.dataInicio) o.dataInicio = i.dataInicio;
         if (i.dataFim) o.dataFim = i.dataFim;
         return o;
-    });
+    })];
 }
 
 function mover(de, para) {
@@ -192,7 +498,17 @@ function input(tipo, valor, aoMudar, extra = {}) {
 
 function miniatura(item, box) {
     box.innerHTML = '';
-    if (item.tipo === 'image' && item.url) {
+    if (item.tipo === 'widget') {
+        const nomes = {
+            relogio: '◷ relógio',
+            'contagem-regressiva': '◴ contagem regressiva',
+            clima: '☀ clima',
+            aniversariantes: '🎂 aniversariantes',
+            'proximos-aniversariantes': '🎂 próximos aniversariantes',
+            mensagem: '▤ mensagem'
+        };
+        box.textContent = nomes[item.widget] || 'widget';
+    } else if (item.tipo === 'image' && item.url) {
         const img = document.createElement('img'); img.src = item.url; img.alt = '';
         img.onerror = () => { box.textContent = 'sem prévia'; };
         box.appendChild(img);
@@ -206,11 +522,13 @@ let arrastando = null;
 function render() {
     const lista = $('lista');
     lista.innerHTML = '';
-    if (!itens.length) { lista.innerHTML = '<div class="vazio">Playlist vazia. Clique em “+ Adicionar item”.</div>'; return; }
+    $('playlist-total').textContent = itens.length + (itens.length === 1 ? ' item' : ' itens');
+    if (!itens.length) { lista.innerHTML = '<div class="vazio">A playlist ainda está vazia. Use um dos atalhos acima para começar.</div>'; return; }
 
     itens.forEach((item, i) => {
         const card = document.createElement('div');
         card.className = 'item';
+        card.id = 'item-' + i;
 
         const alca = document.createElement('div');
         alca.className = 'alca'; alca.textContent = '⠿'; alca.title = 'Arraste para reordenar';
@@ -239,26 +557,98 @@ function render() {
         ));
 
         const sel = document.createElement('select');
-        [['image', 'Imagem'], ['video', 'Vídeo']].forEach(([v, t]) => {
+        [['image', 'Imagem'], ['video', 'Vídeo'], ['widget', 'Widget']].forEach(([v, t]) => {
             const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o);
         });
         sel.value = item.tipo;
-        sel.addEventListener('change', () => { item.tipo = sel.value; marcarSujo(); miniatura(item, thumb); });
+        sel.addEventListener('change', () => {
+            item.tipo = sel.value;
+            if (item.tipo === 'widget' && !item.widget) item.widget = 'relogio';
+            marcarSujo(); render();
+        });
         campos.appendChild(campo('Tipo', sel));
 
         campos.appendChild(campo('Duração (seg)', input('number', item.duracao || '', v => item.duracao = v, { min: 0, placeholder: 'padrão' })));
 
-        const aj = document.createElement('select');
-        [['contain', 'Sem cortes'], ['cover', 'Preencher tela']].forEach(([v, t]) => {
-            const o = document.createElement('option'); o.value = v; o.textContent = t; aj.appendChild(o);
-        });
-        aj.value = item.ajuste === 'cover' ? 'cover' : 'contain';
-        aj.addEventListener('change', () => { item.ajuste = aj.value; marcarSujo(); });
-        campos.appendChild(campo('Ajuste', aj));
+        if (item.tipo === 'widget') {
+            const widget = document.createElement('select');
+            [
+                ['relogio', 'Relógio'],
+                ['contagem-regressiva', 'Contagem regressiva'],
+                ['clima', 'Clima'],
+                ['aniversariantes', 'Aniversariantes de hoje'],
+                ['proximos-aniversariantes', 'Próximos aniversariantes'],
+                ['mensagem', 'Mensagem']
+            ].forEach(([valor, texto]) => {
+                const opcao = document.createElement('option');
+                opcao.value = valor;
+                opcao.textContent = texto;
+                widget.appendChild(opcao);
+            });
+            widget.value = item.widget || 'relogio';
+            widget.addEventListener('change', () => {
+                item.widget = widget.value;
+                marcarSujo();
+                render();
+            });
+            campos.appendChild(campo('Widget', widget));
 
-        const url = input('url', item.url, v => item.url = v, { placeholder: 'https://...' });
-        url.addEventListener('change', () => miniatura(item, thumb));
-        campos.appendChild(campo('URL da mídia', url, true));
+            if (item.widget === 'contagem-regressiva') {
+                campos.appendChild(campo(
+                    'Título da contagem',
+                    input('text', item.tituloContagem || '', v => item.tituloContagem = v, {
+                        placeholder: 'Ex.: Início do evento',
+                        maxLength: 80
+                    }),
+                    true
+                ));
+
+                campos.appendChild(campo(
+                    'Data e hora final',
+                    input('datetime-local', brParaLocal(item.dataAlvo), v => item.dataAlvo = localParaBr(v), {
+                        required: true
+                    })
+                ));
+            }
+
+            if (item.widget === 'mensagem') {
+                campos.appendChild(campo(
+                    'Título da mensagem',
+                    input('text', item.tituloWidget || '', v => item.tituloWidget = v, {
+                        placeholder: 'Ex.: Comunicado',
+                        maxLength: 80
+                    }),
+                    true
+                ));
+
+                const texto = document.createElement('textarea');
+                texto.value = item.mensagem || '';
+                texto.rows = 5;
+                texto.maxLength = 1000;
+                texto.placeholder = 'Digite a mensagem que será exibida na TV';
+                texto.addEventListener('input', () => {
+                    item.mensagem = texto.value;
+                    marcarSujo();
+                });
+                campos.appendChild(campo('Mensagem', texto, true));
+            }
+        }
+
+        if (item.tipo !== 'widget') {
+            const aj = document.createElement('select');
+            [['contain', 'Sem cortes'], ['cover', 'Preencher tela']].forEach(([v, t]) => {
+                const o = document.createElement('option'); o.value = v; o.textContent = t; aj.appendChild(o);
+            });
+            aj.value = item.ajuste === 'cover' ? 'cover' : 'contain';
+            aj.addEventListener('change', () => { item.ajuste = aj.value; marcarSujo(); });
+            campos.appendChild(campo('Ajuste', aj));
+        }
+
+        if (item.tipo !== 'widget') {
+            const url = input('url', item.url, v => item.url = v, { placeholder: 'https://...' });
+            url.addEventListener('change', () => miniatura(item, thumb));
+            campos.appendChild(campo('URL da mídia', url, true));
+        }
 
         campos.appendChild(campo('Começa em', input('datetime-local', brParaLocal(item.dataInicio), v => item.dataInicio = localParaBr(v))));
         campos.appendChild(campo('Termina em', input('datetime-local', brParaLocal(item.dataFim), v => item.dataFim = localParaBr(v))));
@@ -278,11 +668,36 @@ function render() {
 // =========================================================
 // ▶️ AÇÕES
 // =========================================================
-$('btn-add').onclick = () => {
-    itens.push({ tipo: 'image', nome: '', url: '' });
+function adicionarItem(item) {
+    itens.push(item);
     marcarSujo(); render();
-    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
-};
+    const novo = $('item-' + (itens.length - 1));
+    novo?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+$('btn-add').onclick = () => adicionarItem({
+    tipo: 'image',
+    nome: '',
+    url: ''
+});
+
+$('modo-exibicao').addEventListener('change', e => {
+    modoExibicao = e.target.value === 'tela-cheia' ? 'tela-cheia' : 'lateral';
+    marcarSujo();
+});
+
+document.querySelectorAll('[data-shortcut]').forEach(botao => {
+    botao.addEventListener('click', () => {
+        const atalho = botao.dataset.shortcut;
+
+        if (atalho.startsWith('widget:')) {
+            adicionarItem({ tipo: 'widget', widget: atalho.slice(7) });
+            return;
+        }
+
+        adicionarItem({ tipo: atalho, nome: '', url: '' });
+    });
+});
 
 $('btn-copiar').onclick = async () => {
     try { await navigator.clipboard.writeText(JSON.stringify(montarJSON(), null, 2)); status('JSON copiado', 'ok'); }
@@ -290,8 +705,18 @@ $('btn-copiar').onclick = async () => {
 };
 
 $('btn-salvar').onclick = async () => {
-    const semUrl = itens.findIndex(i => !(i.url || '').trim());
-    if (semUrl !== -1) { status(`Item #${semUrl + 1} está sem URL`, 'erro'); return; }
+    const invalido = itens.findIndex(i => i.tipo === 'widget'
+        ? ![
+            'relogio', 'contagem-regressiva', 'clima', 'aniversariantes',
+            'proximos-aniversariantes', 'mensagem'
+        ].includes(i.widget) ||
+            i.widget === 'contagem-regressiva' && !brParaLocal(i.dataAlvo) ||
+            i.widget === 'mensagem' && !(i.mensagem || '').trim()
+        : !(i.url || '').trim());
+    if (invalido !== -1) {
+        status(`Item #${invalido + 1} está incompleto`, 'erro');
+        return;
+    }
     $('btn-salvar').disabled = true; status('Salvando…');
     try {
         await dados.salvar(montarJSON());
@@ -316,18 +741,38 @@ $('arquivo-json').onchange = e => {
         if (!Array.isArray(lista)) { status('O JSON precisa ser uma lista de itens', 'erro'); return; }
 
         const novos = lista
-            .filter(i => i && (i.tipo === 'image' || i.tipo === 'video') && typeof i.url === 'string' && i.url.trim())
+            .filter(i => i && i.tipo !== 'configuracao' && (
+                (i.tipo === 'image' || i.tipo === 'video') && typeof i.url === 'string' && i.url.trim() ||
+                i.tipo === 'widget' && [
+                    'relogio', 'clima', 'aniversariantes', 'proximos-aniversariantes'
+                ].includes(i.widget) ||
+                i.tipo === 'widget' && i.widget === 'contagem-regressiva' && brParaLocal(i.dataAlvo) ||
+                i.tipo === 'widget' && i.widget === 'mensagem' &&
+                    typeof i.mensagem === 'string' && i.mensagem.trim()
+            ))
             .map(i => ({ ...i }));
+        const configuracao = lista.find(i => i && i.tipo === 'configuracao');
+        const configuracaoValida = configuracao &&
+            ['lateral', 'tela-cheia'].includes(configuracao.modoExibicao);
         const ignorados = lista.length - novos.length;
-        if (!novos.length) { status('Nenhum item válido no arquivo', 'erro'); return; }
+        if (!novos.length && !configuracaoValida) { status('Nenhum item válido no arquivo', 'erro'); return; }
 
-        if (itens.length && confirm('Substituir a lista atual pelos ' + novos.length + ' itens do arquivo?\n\nOK = substituir · Cancelar = adicionar ao final')) {
+        if (configuracaoValida) {
+            modoExibicao = configuracao.modoExibicao;
+            $('modo-exibicao').value = modoExibicao;
+        }
+
+        if (novos.length && itens.length && confirm('Substituir a lista atual pelos ' + novos.length + ' itens do arquivo?\n\nOK = substituir · Cancelar = adicionar ao final')) {
             itens = novos;
-        } else {
+        } else if (novos.length) {
             itens = itens.concat(novos);
         }
         marcarSujo(); render();
-        status(novos.length + ' itens importados' + (ignorados ? ' (' + ignorados + ' ignorados)' : '') + ' — lembre de salvar');
+        status(
+            (novos.length ? novos.length + ' itens importados' : 'Modo de exibição importado') +
+            (ignorados ? ' (' + ignorados + ' ignorados)' : '') +
+            ' — lembre de salvar'
+        );
     };
     leitor.readAsText(arq);
 };
@@ -336,7 +781,15 @@ async function abrirApp() {
     $('app').style.display = 'block';
     status('Carregando…');
     try {
-        itens = (await dados.carregar()).map(i => ({ ...i }));
+        const carregados = await dados.carregar();
+        const configuracao = carregados.find(i => i && i.tipo === 'configuracao');
+        modoExibicao = configuracao && configuracao.modoExibicao === 'tela-cheia'
+            ? 'tela-cheia'
+            : 'lateral';
+        $('modo-exibicao').value = modoExibicao;
+        itens = carregados
+            .filter(i => i && i.tipo !== 'configuracao')
+            .map(i => ({ ...i }));
         status(''); render();
     } catch (e) {
         console.error(e); status('Não foi possível carregar a playlist: ' + e.message, 'erro');
